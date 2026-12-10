@@ -18,3 +18,4 @@ maxinoMock.sh
 project/project
 metals.sbt
 .bloop
+*.pem

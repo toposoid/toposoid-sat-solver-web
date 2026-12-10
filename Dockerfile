@@ -25,7 +25,8 @@ RUN apt-get update \
 && sbt playUpdateSecret 1> /dev/null \
 && sbt dist \
 && cd /app/toposoid-sat-solver-web/target/universal \
-&& unzip -o toposoid-sat-solver-web-0.7-SNAPSHOT.zip
+&& unzip -o toposoid-sat-solver-web-0.7-SNAPSHOT.zip \
+&& mkdir -p /tmp/share
 
 
 COPY ./docker-entrypoint.sh /app/

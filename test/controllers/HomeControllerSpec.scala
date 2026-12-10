@@ -30,15 +30,43 @@ import play.api.test._
 import play.api.libs.json.Json
 import scala.concurrent.duration.DurationInt
 import org.apache.pekko.util.Timeout
+import com.ideal.linked.toposoid.protocol.model.redis.KeyValueStoreInfo
+import com.ideal.linked.toposoid.common.ToposoidUtils
+import com.ideal.linked.toposoid.common.security.RsaUtils
+import com.ideal.linked.common.DeploymentConverter.conf
+import org.scalatest.BeforeAndAfterAll
 /**
  * Add your spec here.
  * You can mock out a whole application including requests, plugins etc.
  *
  * For more information, see https://www.playframework.com/documentation/latest/ScalaTestingWithScalaTest
  */
-class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with DefaultAwaitTimeout with Injecting {
+class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with BeforeAndAfterAll with DefaultAwaitTimeout with Injecting {
 
-  val transversalState:String = Json.toJson(TransversalState(userId="test-user", username="guest", roleId=0, csrfToken = "")).toString()
+  val apiToken = "hauApeYNdWgUg4Td0mT38d/TKx1hWX2QdbRc2kXPRi7iYIW9X+SmhnmivFuiPsLNOzaeIDPCpopZaMQE8JCkAA=="
+  val transversalStateOnInitialState = TransversalState(userId="ossuser", username="guest", roleId=0, csrfToken = RsaUtils.encrypt("ossuser"+apiToken))
+  val transversalState = TransversalState(userId="ossuser", username="guest", roleId=0, csrfToken = apiToken)
+  val transversalStateJson = Json.toJson(transversalState).toString
+
+  override def beforeAll(): Unit = {          
+    val tokenInfo = KeyValueStoreInfo(identifier = transversalState.userId, key = "TOPOSOID_API_TOKEN", value = "")
+    val responseJson = ToposoidUtils.callComponent(
+      Json.toJson(tokenInfo).toString(),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_HOST"),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_PORT"),
+      "getData",
+      transversalStateOnInitialState)
+  }
+
+  override def afterAll(): Unit = {          
+    val tokenInfo = KeyValueStoreInfo(identifier = transversalState.userId, key = "TOPOSOID_API_TOKEN", value = "")
+    val responseJson = ToposoidUtils.callComponent(
+      Json.toJson(tokenInfo).toString(),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_HOST"),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_PORT"),
+      "removeData",
+      transversalState)
+  }
   override implicit def defaultAwaitTimeout: Timeout = 600.seconds
 
   "HomeController POST1" should {
@@ -63,7 +91,7 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with DefaultAw
                              |}""".stripMargin
 
       val fr = FakeRequest(POST, "/execute")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateJson)
         .withJsonBody(Json.parse(jsonStr))
       val result  = call(controller.execute(), fr)
       status(result) mustBe OK
@@ -117,7 +145,7 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with DefaultAw
                              |}""".stripMargin
 
       val fr = FakeRequest(POST, "/execute")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateJson)
         .withJsonBody(Json.parse(jsonStr))
       val result  = call(controller.execute(), fr)
       status(result) mustBe OK
@@ -174,7 +202,7 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with DefaultAw
       """.stripMargin
 
       val fr = FakeRequest(POST, "/execute")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateJson)
         .withJsonBody(Json.parse(jsonStr))
       val result  = call(controller.execute(), fr)
       status(result) mustBe OK

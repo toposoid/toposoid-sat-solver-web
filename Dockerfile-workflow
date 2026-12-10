@@ -22,6 +22,7 @@ RUN apt-get update \
 && cd toposoid-sat-solver-web \
 && git fetch origin ${TARGET_BRANCH} \
 && git checkout ${TARGET_BRANCH} \
-&& sbt playUpdateSecret 1> /dev/null
+&& sbt playUpdateSecret 1> /dev/null \
+&& mkdir -p /tmp/share
 
 
