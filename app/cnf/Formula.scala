@@ -52,6 +52,24 @@ object FormulaUtils{
    * @param stack
    * @return
    */
+  def makeFormula (formulaMap:Map[String, Formula], symbol: String, stack: List[Formula]): List[Formula] = 
+
+    formulaMap.size match {
+      case 1 => getSubFormula(formulaMap, Bool(symbol)) :: stack
+      case _ => {
+        stack match {
+          case List() => Bool(symbol) :: stack
+          case List(_) => Bool(symbol) :: stack
+          case x::y::ys => symbol match {
+            case "AND" => And(getSubFormula(formulaMap, x), getSubFormula(formulaMap,y)) :: ys
+            case "OR" => Or(getSubFormula(formulaMap, x), getSubFormula(formulaMap, y)) :: ys
+            case _ => Bool(symbol) :: stack
+          }
+        }
+    }
+  }
+
+  /*
   def makeFormula (formulaMap:Map[String, Formula], symbol: String, stack: List[Formula]): List[Formula] = stack match {
     case List() => Bool(symbol) :: stack
     case List(_) => Bool(symbol) :: stack
@@ -61,6 +79,7 @@ object FormulaUtils{
       case _ => Bool(symbol) :: stack
     }
   }
+  */
 
   /**
    * Merge subFormulaMap and formula of FlattenedKnowledgeTree
