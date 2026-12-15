@@ -59,8 +59,8 @@ class HomeController @Inject()(val controllerComponents: ControllerComponents) e
     try {
       val json = request.body
       val flattenedKnowledgeTree : FlattenedKnowledgeTree = Json.parse(json.toString).as[FlattenedKnowledgeTree]
-      val regulationCnf:Set[Clause] = getCnfExpression(flattenedKnowledgeTree.regulation)
-      val hypothesisCnf:Set[Clause] = getCnfExpression(flattenedKnowledgeTree.hypothesis)
+      val regulationCnf:Set[Clause] = getCnfExpression(flattenedKnowledgeTree.regulation).filterNot(x => x.literals.toString.equals("Set(+)") || x.literals.toString.equals("Set(-)"))
+      val hypothesisCnf:Set[Clause] = getCnfExpression(flattenedKnowledgeTree.hypothesis).filterNot(x => x.literals.toString.equals("Set(+)") || x.literals.toString.equals("Set(-)"))
       val (cnfFile, originalVarMap) = convertCnf(flattenedKnowledgeTree, regulationCnf, hypothesisCnf, transversalState)
       val(status:Int, output:List[String], error:List[String]) = this.executeProcess(Seq(conf.getString("maxsat.solver"), "--old", cnfFile))
       Files.deleteIfExists(Paths.get(cnfFile))

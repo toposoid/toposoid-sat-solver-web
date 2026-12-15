@@ -176,7 +176,7 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with BeforeAnd
 
   }
   
-    "HomeController POST3" should {
+  "HomeController POST3" should {
     "returns an appropriate response" in {
       val controller: HomeController = inject[HomeController]
       
@@ -233,6 +233,56 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with BeforeAnd
 
   }
 
+  "HomeController POST4" should {
+    "returns an appropriate response" in {
+      val controller: HomeController = inject[HomeController]
+      val jsonStr:String =  """
+        |{
+        |  "regulation": {
+        |    "formula": "",
+        |    "subFormulaMap": {}
+        |  },
+        |  "hypothesis": {
+        |    "formula": "01a2779e-43dd-704c-a83b-0fab5f3cb7a5",
+        |    "subFormulaMap": {
+        |      "01a2779e-43dd-704c-a83b-0fab5f3cb7a5": "1"
+        |    }
+        |  }
+        |}
+      """.stripMargin
+
+      val fr = FakeRequest(POST, "/execute")
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateJson)
+        .withJsonBody(Json.parse(jsonStr))
+      val result  = call(controller.execute(), fr)
+      status(result) mustBe OK
+      contentType(result) mustBe Some("application/json")
+      val jsonResult = contentAsJson(result).toString()
+      val satSolverResult:SatSolverResult = Json.parse(jsonResult).as[SatSolverResult]
+      satSolverResult.satResultMap.foreach(x => println(x._1 + ":" + x._2) )
+
+      val flattenedKnowledgeTree:FlattenedKnowledgeTree = Json.parse(jsonStr).as[FlattenedKnowledgeTree]
+      val convertSubFormulaMap1:Map[String, Formula] = flattenedKnowledgeTree.regulation.subFormulaMap.foldLeft(Map.empty[String, Formula]) {
+        (acc, x) => acc ++ Map(x._1 -> x._2.split(" ").foldLeft(List.empty[Formula]){(acc, x) => makeSubFormula(x, acc)}.head)
+      }
+      /*
+      val formula1:Formula = flattenedKnowledgeTree.regulation.formula.split(" ").foldLeft(List.empty[Formula]){
+        (acc, x) => makeFormula(convertSubFormulaMap1, x, acc)
+      }.head
+      */
+
+      val convertSubFormulaMap2:Map[String, Formula] = flattenedKnowledgeTree.hypothesis.subFormulaMap.foldLeft(Map.empty[String, Formula]) {
+        (acc, x) => acc ++ Map(x._1 -> x._2.split(" ").foldLeft(List.empty[Formula]){(acc, x) => makeSubFormula(x, acc)}.head)
+      }
+      val formula2:Formula = flattenedKnowledgeTree.hypothesis.formula.split(" ").foldLeft(List.empty[Formula]){
+        (acc, x) => makeFormula(convertSubFormulaMap2, x, acc)
+      }.head
+      assert(evaluateFormula(satSolverResult.satResultMap, formula2))
+
+      satSolverResult.satResultMap.foreach(x => println(x._1 + ":" + x._2))
+    }
+
+  }
   
   /*
   val jsonStr:String = """{
