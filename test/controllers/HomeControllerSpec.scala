@@ -277,8 +277,8 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with BeforeAnd
       val formula2:Formula = flattenedKnowledgeTree.hypothesis.formula.split(" ").foldLeft(List.empty[Formula]){
         (acc, x) => makeFormula(convertSubFormulaMap2, x, acc)
       }.head
-      assert(evaluateFormula(satSolverResult.satResultMap, formula2))
 
+      assert(evaluateFormula(satSolverResult.satResultMap, formula2))
       satSolverResult.satResultMap.foreach(x => println(x._1 + ":" + x._2))
     }
 
