@@ -3,20 +3,20 @@ This is a WEB API that works as a microservice within the Toposoid project.
 Toposoid is a knowledge base construction platform.(see [Toposoid　Root Project](https://github.com/toposoid/toposoid.git))
 This microservice provides solver functionality for Boolean satisfiability problems (SAT) or similar problems (Max-SAT etc.).
 
-[![Test And Build](https://github.com/toposoid/toposoid-sat-solver-web/actions/workflows/action.yml/badge.svg)](https://github.com/toposoid/toposoid-sat-solver-web/actions/workflows/action.yml)
+[![Test And Build](https://github.com/toposoid/toposoid-sat-solver-web/actions/workflows/action-main.yml/badge.svg)](https://github.com/toposoid/toposoid-sat-solver-web/actions/workflows/action-main.yml)
 
 ## Requirements
-* Docker version 20.10.x, or later
-* docker-compose version 1.22.x
+* Docker version 29.4.x, or later
+* docker-compose version 5.1.x
 
 ## Setup For Standalone
 ```bssh
-docker-compose up
+docker compose up
 ```
 
 ## Usage
 ```bash
-curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"test-user", "username":"guest", "roleId":0, "csrfToken":""}' -d '{
+TOKEN=$(docker exec -i $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sat-solver-web/ {print $1}') bash -c "cd /app/toposoid-sat-solver-web && ./get_test_token.sh" | tr -d '\r\n') && curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$TOKEN'"}' -d '{
     "regulation": {
         "formula": "1 2 OR 3 OR",
         "subFormulaMap": {
@@ -41,6 +41,25 @@ The way of describing the logical expression is that the first layer is the stru
 This description expresses a tree structure of two-step hierarchical logical expressions. First, the target logical expression is expressed as a binary graph. 
 * formula: It expresses the first-level formula in Reverse Polish Notation RPN format.　However, the only operators are AND and OR.
 * subFormulaMap: This is expressed in reverse Polish notation RPN format for the second-tier logical expression, and is described in Map format with the ID that identifies the node in the first-tier as the key. However, the only operators are AND and OR and →.
+
+## Output
+```json
+{
+  "satResultMap": {
+    "1": true,
+    "2": false,
+    "3": true,
+    "4": true,
+    "10": true,
+    "11": true,
+    "12": true,
+    "13": true,
+    "14": true
+  },
+  "subFormulaResultMap": {},
+  "status": "OPTIMUM FOUND"
+}
+```
 
 ## Note
 * This microservice uses 9009 as the default port.
